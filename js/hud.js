@@ -137,7 +137,7 @@ export class Hud {
       }
       void offscreen;
     };
-    const arrowTo = (sx, sy, color, label, behind, dy = 0) => {
+    const arrowTo = (sx, sy, color, label, behind, ldy = 0) => {
       // direction on screen relative to reticle
       let dx = sx - cx, dy = sy - cy;
       if (behind) { dx = -dx; dy = -dy; }
@@ -149,7 +149,7 @@ export class Hud {
       ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(-5, -5); ctx.lineTo(-5, 5); ctx.closePath(); ctx.fill();
       ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(-4, -4); ctx.lineTo(-4, 4); ctx.closePath(); ctx.fill();
       ctx.restore();
-      if (label) this.text(label, Math.max(rect.x + 2, Math.min(rect.x + rect.w - 2, ax)), Math.max(rect.y + 12, ay + (this.tall ? 8 : 6) + dy), color, 'center', this.tall ? FONTB8 : FONT);
+      if (label) this.text(label, Math.max(rect.x + 2, Math.min(rect.x + rect.w - 2, ax)), Math.max(rect.y + 12, ay + (this.tall ? 8 : 6) + ldy), color, 'center', this.tall ? FONTB8 : FONT);
     };
 
     if (t && t.alive) {
