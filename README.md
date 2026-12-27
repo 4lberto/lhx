@@ -75,7 +75,10 @@ Abre `http://<ip-de-la-máquina>:8090/` en el navegador (escritorio, teclado).
 - Relieve aumentado al cargar (`js/terrain.js`): rejilla 513×513, exageración vertical por teatro y
   relieve procedural determinista (ondulaciones suaves + crestas/escalones en zonas altas); física y
   render usan la misma rejilla.
-- MFD programables (WPN / TGT / MAP / SYS) dibujados en canvas 320×200, HUD, mapa táctico.
+- **Instrumentos de cabina vivos** sobre el arte original: aguja de velocidad, altímetro (aguja + dígitos),
+  VSI, bola de horizonte (actitud), contadores de chaff/bengalas, pantalla RWR (amenazas por rumbo) y en
+  el Osprey indicadores de ALT/SPD/VSI/TILT.
+- MFD programables (CAM / WPN / OBJ / TGT / MAP / SYS) dibujados en canvas 320×200, HUD, mapa táctico.
 - Pantalla central (MFD) con tres páginas principales que se cambian con `A`/`S`/`D`: **CAM** (cámara de
   objetivo: vista 3D ampliada del objetivo seleccionado, encuadrada automáticamente), **WPN** (munición)
   y **OBJ** (objetivos de la misión), además de TGT/MAP/SYS.

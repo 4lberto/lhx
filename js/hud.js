@@ -81,6 +81,7 @@ export class Hud {
     const showCockpit = ui.mode === 'cockpit' && !ui.cockpitHidden && ui.cockpitImg;
     if (showCockpit && cdef) {
       ctx.drawImage(ui.cockpitImg, 0, 0);
+      this._drawCockpitInstruments(game, ui);
       cdef.mfds.forEach((r, i) => {
         ctx.fillStyle = '#010603';
         ctx.fillRect(r[0], r[1], r[2], r[3]);
@@ -402,6 +403,176 @@ export class Hud {
     ctx.restore();
     this.text((range / 1000) + 'K', x + 2, y + h - 7, G, 'left', FONT, false);
     this.text('N^', x + w - 2, y + 1, G, 'right', FONT, false);
+  }
+
+  // ============================================================ live cockpit gauges (drawn over the original art)
+  _drawCockpitInstruments(game, ui) {
+    const k = game.ac.cockpit, ctx = this.ctx, p = game.player;
+    const kn = Math.hypot(p.vx, p.vz) / KN;
+    const alt = Math.max(0, p.y);
+    const vsi = (p.vy * 60) / 1000; // thousands of ft/min
+    const DIG = 'bold 6px "Courier New",Courier,monospace';
+    if (k === 'apache') {
+      // airspeed (kt): -50..200 over 300°, 0 at top
+      ctx.fillStyle = '#cf0000'; ctx.fillRect(65.5, 123.5, 21.5, 4.5);
+      this._needle(87, 126, Math.max(-50, Math.min(200, kn)) * 1.2, 16, 13.5, '#e8e8e8', 1.6);
+      // altimeter: 3-digit readout + hundreds pointer
+      ctx.fillStyle = '#cf0000'; ctx.fillRect(232.5, 121.5, 17, 9.5);
+      this.text(pad(Math.floor(alt) % 1000, 3), 241.5, 123.4, '#ffffff', 'center', DIG, false);
+      this._needle(232, 126, (Math.floor(alt / 100) % 10) * 36, 18.5, 16.5, '#e8e8e8', 1.7, 0, 0.58);
+      // VSI
+      this._needle(232, 174, this._vsiAngle(vsi), 16, 14, '#e8e8e8', 1.6);
+      // attitude ball
+      this._attitude(86, 174, 21.5, 19.5, p, { sky: '#5555ff', ground: '#aa5500', line: '#e8e8e8' });
+      // chaff / flare counters
+      ctx.fillStyle = '#3d3d3d'; ctx.fillRect(300, 120, 8.5, 8.5); ctx.fillRect(300, 136, 8.5, 8.5);
+      this.text(pad(Math.min(99, p.chaff), 2), 307.5, 121.4, '#ff5555', 'right', DIG, false);
+      this.text(pad(Math.min(99, p.flares), 2), 307.5, 137.4, '#ff5555', 'right', DIG, false);
+      // RWR screen
+      this._drawRwr(game, 286, 174, 23.5);
+    } else if (k === 'blackhawk') {
+      // airspeed
+      this._needle(140, 127, Math.max(-50, Math.min(200, kn)) * 1.2, 16, 14.5, '#f0f0f0', 1.6);
+      // altimeter
+      ctx.fillStyle = '#000000'; ctx.fillRect(201.5, 123.5, 17.5, 8.5);
+      this.text(pad(Math.floor(alt) % 1000, 3), 210.3, 124.6, '#ffffff', 'center', DIG, false);
+      this._needle(200, 127, (Math.floor(alt / 100) % 10) * 36, 18, 16.5, '#f0f0f0', 1.7, 0, 0.58);
+      // VSI
+      this._needle(200.5, 175, this._vsiAngle(vsi), 16, 14.5, '#f0f0f0', 1.6);
+      // attitude
+      this._attitude(142, 175, 21, 19.5, p, { sky: '#5555ff', ground: '#aa5500', line: '#e8e8e8' });
+      // CH/FL counters
+      ctx.fillStyle = '#000000'; ctx.fillRect(99, 163, 9.5, 7); ctx.fillRect(99, 178, 9.5, 7);
+      this.text(pad(Math.min(99, p.chaff), 2), 107.2, 164.4, '#ff5555', 'right', DIG, false);
+      this.text(pad(Math.min(99, p.flares), 2), 107.2, 179.4, '#ff5555', 'right', DIG, false);
+      // RWR
+      this._drawRwr(game, 33.5, 173.5, 22);
+    } else if (k === 'osprey') {
+      // ALT / SPD circular gauges
+      ctx.fillStyle = '#000000';
+      ctx.beginPath(); ctx.ellipse(257, 134, 7.6, 7.6, 0, 0, 6.3); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(291, 134, 7.6, 7.6, 0, 0, 6.3); ctx.fill();
+      this._needle(257, 134, (alt % 10000) / 10000 * 360, 8.6, 8.6, '#e6e6e6', 1.3);
+      this._needle(291, 134, (kn % 360), 8.6, 8.6, '#e6e6e6', 1.3);
+      // attitude ball
+      this._attitude(215.5, 130.5, 9.5, 9.5, p, { sky: '#26264c', ground: '#00aa00', line: '#55ff55', tick: 'rgba(85,255,85,.55)', sym: '#d8ffd8' });
+      // VSI
+      ctx.fillStyle = '#000000'; ctx.fillRect(205.5, 152.6, 10, 3);
+      this._needle(216, 155, this._vsiAngle(vsi), 8, 8, '#55ff55', 1.4);
+      // TILT (nacelle angle: 0 = helicopter, 90 = airplane mode)
+      const tgt = p.mode === 'plane' ? 90 : 0;
+      this._tilt = this._tilt == null ? tgt : this._tilt + (tgt - this._tilt) * 0.12;
+      this._needle(216, 179, 270 + this._tilt, 8, 8, '#55ff55', 1.4);
+      // RWR
+      this._drawRwr(game, 289, 171.5, 20.5);
+    }
+    // (LHX has no analog gauges: its instruments are the three MFDs)
+  }
+
+  _needle(cx, cy, angDeg, rx, ry, color = '#e8e8e8', width = 1.6, tail = 0, from = 0) {
+    const ctx = this.ctx, a = angDeg * Math.PI / 180;
+    const sx = Math.sin(a), sy = -Math.cos(a);
+    const x1 = cx + sx * rx, y1 = cy + sy * ry;
+    const x0 = from > 0 ? cx + sx * rx * from : cx - sx * rx * tail;
+    const y0 = from > 0 ? cy + sy * ry * from : cy - sy * ry * tail;
+    ctx.save(); ctx.lineCap = 'butt';
+    ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = width + 1.5;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    ctx.strokeStyle = color; ctx.lineWidth = width;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    if (from === 0) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(cx, cy, Math.max(1.3, width * 0.85), 0, 6.3); ctx.fill(); }
+    ctx.restore();
+  }
+
+  // VSI scale shared by the Apache / Black Hawk / Osprey dials: 0 at 9 o'clock, climb to the right,
+  // descent to the left; input in thousands of ft/min clamped to [-2, 3]
+  _vsiAngle(v) {
+    const pts = [[-2, 135], [-1, 180], [-0.5, 225], [0, 270], [0.5, 315], [1, 360], [2, 405], [3, 450]];
+    if (v <= pts[0][0]) return pts[0][1];
+    for (let i = 1; i < pts.length; i++) {
+      if (v <= pts[i][0]) {
+        const [v0, a0] = pts[i - 1], [v1, a1] = pts[i];
+        return a0 + (a1 - a0) * (v - v0) / (v1 - v0);
+      }
+    }
+    return pts[pts.length - 1][1];
+  }
+
+  _attitude(cx, cy, rx, ry, p, cols) {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.clip();
+    ctx.fillStyle = cols.sky; ctx.fillRect(cx - rx, cy - ry, rx * 2, ry * 2);
+    ctx.save();
+    ctx.translate(cx, cy); ctx.rotate(-p.roll);
+    const kp = ry * 2.3; // px per radian of pitch
+    const off = -Math.sin(p.pitch) * kp;
+    ctx.fillStyle = cols.ground; ctx.fillRect(-rx * 2, off, rx * 4, ry * 4);
+    ctx.strokeStyle = cols.line; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(-rx * 2, off + .5); ctx.lineTo(rx * 2, off + .5); ctx.stroke();
+    // pitch ladder every 10 degrees
+    ctx.strokeStyle = cols.tick || 'rgba(255,255,255,.65)';
+    const d10 = kp * 0.1745;
+    for (const d of [-2, -1, 1, 2]) {
+      const yy = off + d * d10 + .5, hw = rx * 0.26;
+      ctx.beginPath(); ctx.moveTo(-hw, yy); ctx.lineTo(hw, yy); ctx.stroke();
+    }
+    ctx.restore();
+    // fixed aircraft reference symbol
+    ctx.strokeStyle = cols.sym || '#ffffff'; ctx.lineWidth = Math.max(1.2, rx * 0.07); ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx - rx * 0.62, cy + .5); ctx.lineTo(cx - rx * 0.22, cy + .5); ctx.lineTo(cx, cy + Math.max(2, ry * 0.12)); ctx.lineTo(cx + rx * 0.22, cy + .5); ctx.lineTo(cx + rx * 0.62, cy + .5);
+    ctx.stroke();
+    ctx.fillStyle = cols.sym || '#ffffff'; ctx.fillRect(cx - 1, cy - 1.2, 2, 2);
+    ctx.restore();
+  }
+
+  // Radar Warning Receiver drawn in the dark round screens: heading-up, threat type symbols,
+  // locking SAMs blink red and incoming missiles show as flashing rings.
+  _drawRwr(game, cx, cy, r) {
+    const ctx = this.ctx, p = game.player;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+    ctx.fillStyle = '#010a05'; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+    ctx.strokeStyle = 'rgba(61,255,122,.28)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.5, 0, 6.3); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.92, 0, 6.3); ctx.stroke();
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6;
+      ctx.beginPath(); ctx.moveTo(cx + Math.sin(a) * r * 0.88, cy - Math.cos(a) * r * 0.88); ctx.lineTo(cx + Math.sin(a) * r * 0.98, cy - Math.cos(a) * r * 0.98); ctx.stroke();
+    }
+    if (r > 15) this.text('RWR', cx, cy + r * 0.46, 'rgba(61,255,122,.8)', 'center', FONT, false);
+    const RANGE = 15000, blink = Math.floor(game.time * 6) % 2 === 0;
+    // own aircraft
+    ctx.fillStyle = '#3dff7a';
+    ctx.beginPath(); ctx.moveTo(cx, cy - r * 0.16); ctx.lineTo(cx + r * 0.11, cy + r * 0.1); ctx.lineTo(cx, cy + r * 0.05); ctx.lineTo(cx - r * 0.11, cy + r * 0.1); ctx.closePath(); ctx.fill();
+    const plot = (x, z, colour, shape) => {
+      const dx = x - p.x, dz = z - p.z, dist = Math.hypot(dx, dz);
+      if (dist > RANGE) return;
+      const brg = Math.atan2(dx, dz) - p.heading;
+      const rr = Math.max(0.3, Math.min(1, dist / RANGE)) * r * 0.82;
+      const tx = cx + Math.sin(brg) * rr, ty = cy - Math.cos(brg) * rr;
+      const sz = Math.max(2, r * 0.085);
+      ctx.fillStyle = colour; ctx.strokeStyle = colour; ctx.lineWidth = 1.2;
+      if (shape === 'air') { ctx.beginPath(); ctx.moveTo(tx, ty - sz); ctx.lineTo(tx + sz, ty + sz * 0.9); ctx.lineTo(tx - sz, ty + sz * 0.9); ctx.closePath(); ctx.fill(); }
+      else if (shape === 'sam') ctx.fillRect(tx - sz * 0.75, ty - sz * 0.75, sz * 1.5, sz * 1.5);
+      else if (shape === 'aaa') { ctx.beginPath(); ctx.moveTo(tx, ty - sz * 0.9); ctx.lineTo(tx + sz * 0.9, ty); ctx.lineTo(tx, ty + sz * 0.9); ctx.lineTo(tx - sz * 0.9, ty); ctx.closePath(); ctx.fill(); }
+      else if (shape === 'radar') { ctx.beginPath(); ctx.arc(tx, ty, sz * 0.75, 0, 6.3); ctx.stroke(); }
+      else if (shape === 'missile') { ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(tx, ty, sz * 1.25, 0, 6.3); ctx.stroke(); }
+    };
+    for (const u of game.units) {
+      if (!u.alive || u.side !== 'enemy') continue;
+      if (u.def && u.def.sam) {
+        const locking = u.samState === 'locking';
+        plot(u.x, u.z, locking ? (blink ? '#ff5555' : '#ffcc33') : '#ffcc33', 'sam');
+      } else if (u.def && u.def.aa) plot(u.x, u.z, '#ffaa33', 'aaa');
+      else if (u.kind === 'radar') plot(u.x, u.z, '#3dff7a', 'radar');
+      else if (u.air && u.delay <= 0) plot(u.x, u.z, '#ffffff', 'air');
+    }
+    if (game.threats) for (const m of game.threats.missiles) { if (blink) plot(m.x, m.z, '#ff5555', 'missile'); }
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(61,255,122,.55)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
   }
 
   // ============================================================ CAM page: zoomed target camera
