@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LHX: Attack Chopper — Web Edition</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="gl"></canvas>
+    <canvas id="hud" width="320" height="200"></canvas>
+
+    <!-- ============================ TITLE ============================ -->
+    <section id="scr-title" class="screen active">
+      <div class="title-bg"></div>
+      <div class="title-wrap">
+        <div class="logo">
+          <span class="logo-lhx">LHX</span>
+          <span class="logo-sub">ATTACK&nbsp;CHOPPER</span>
+        </div>
+        <div class="logo-web">WEB EDITION · 1990 · ELECTRONIC ARTS</div>
+        <nav class="menu">
+          <button class="btn big" id="btn-start">▶ START MISSION</button>
+          <button class="btn" id="btn-controls">CONTROLS</button>
+          <button class="btn" id="btn-credits">CREDITS &amp; ABOUT</button>
+        </nav>
+        <div class="hint">Un homenaje desde el navegador al LHX: Attack Chopper de 1990. Usa la cabina, la paleta y los datos originales del juego.</div>
+      </div>
+    </section>
+
+    <!-- ============================ MISSIONS ============================ -->
+    <section id="scr-missions" class="screen">
+      <div class="veil"></div>
+      <div class="missions-wrap">
+        <h1>MISSION SELECT</h1>
+        <div class="missions-cols" id="mission-list"></div>
+        <div class="row">
+          <button class="btn" data-goto="title">◄ BACK</button>
+          <div class="spacer"></div>
+          <span class="small-note">Elija teatro y escenario · clic para abrir el briefing</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ BRIEFING ============================ -->
+    <section id="scr-briefing" class="screen">
+      <div class="brief-bg"></div>
+      <div class="brief-paper">
+        <div class="brief-body" id="brief-body"></div>
+      </div>
+      <div class="brief-aircraft">
+        <div class="ac-title">AIRCRAFT</div>
+        <div class="ac-sprite" id="ac-sprite"></div>
+        <div class="ac-name" id="ac-name"></div>
+        <div class="ac-role" id="ac-role"></div>
+        <div class="ac-stats" id="ac-stats"></div>
+        <div class="ac-weapons" id="ac-weapons"></div>
+        <div class="ac-picker">
+          <button class="btn small" id="ac-prev">◄</button>
+          <span id="ac-index"></span>
+          <button class="btn small" id="ac-next">►</button>
+        </div>
+      </div>
+      <div class="brief-actions">
+        <button class="btn" id="btn-brief-back" data-goto="missions">◄ MISSIONS</button>
+        <button class="btn big" id="btn-launch">LAUNCH ►</button>
+      </div>
+    </section>
+
+    <!-- ============================ PAUSE ============================ -->
+    <section id="scr-pause" class="screen">
+      <div class="veil"></div>
+      <div class="panel pause-panel">
+        <h1>PAUSED</h1>
+        <div class="pause-mission" id="pause-mission"></div>
+        <button class="btn big" id="btn-resume">▶ RESUME</button>
+        <button class="btn" id="btn-pause-controls">CONTROLS</button>
+        <button class="btn" id="btn-restart">RESTART MISSION</button>
+        <button class="btn" id="btn-abort">ABORT MISSION</button>
+      </div>
+    </section>
+
+    <!-- ============================ DEBRIEF ============================ -->
+    <section id="scr-debrief" class="screen">
+      <div class="veil"></div>
+      <div class="panel debrief-panel">
+        <h1 id="db-title">MISSION COMPLETE</h1>
+        <div class="db-sub" id="db-sub"></div>
+        <div class="db-grid">
+          <div class="db-objectives" id="db-objectives"></div>
+          <div class="db-stats" id="db-stats"></div>
+        </div>
+        <div class="db-medal">
+          <div class="medal-art"></div>
+          <div id="db-medal-text"></div>
+        </div>
+        <div class="row">
+          <button class="btn" id="btn-db-missions">◄ MISSIONS</button>
+          <button class="btn big" id="btn-db-retry">RETRY MISSION ►</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ CONTROLS ============================ -->
+    <section id="scr-controls" class="screen">
+      <div class="veil"></div>
+      <div class="panel controls-panel">
+        <h1>CONTROLS</h1>
+        <div class="controls-grid">
+          <div>
+            <h2>FLIGHT</h2>
+            <table>
+              <tr><td><kbd>↑</kbd> / <kbd>KP8</kbd></td><td>Cyclic forward — morro abajo, acelera</td></tr>
+              <tr><td><kbd>↓</kbd> / <kbd>KP2</kbd></td><td>Cyclic back — morro arriba, frena / asciende</td></tr>
+              <tr><td><kbd>←</kbd> <kbd>→</kbd> / <kbd>KP4</kbd> <kbd>KP6</kbd></td><td>Cyclic lateral — inclinarse y girar</td></tr>
+              <tr><td><kbd>KP5</kbd> / <kbd>/</kbd></td><td>Centrar el stick</td></tr>
+              <tr><td><kbd>Q</kbd> <kbd>E</kbd></td><td>Rudder — guiñar izquierda / derecha</td></tr>
+              <tr><td><kbd>1</kbd>–<kbd>5</kbd></td><td>Colectivo: 0% · 30% · 50% (hover) · 70% · 100%</td></tr>
+              <tr><td><kbd>6</kbd> <kbd>7</kbd></td><td>Colectivo −10% / +10%</td></tr>
+              <tr><td><kbd>G</kbd></td><td>Tren de aterrizaje (LHX / Osprey)</td></tr>
+              <tr><td><kbd>V</kbd></td><td>Osprey: modo helicóptero ⇄ modo avión</td></tr>
+              <tr><td><kbd>T</kbd></td><td>Compresión de tiempo ×2</td></tr>
+            </table>
+            <h2>WEAPONS &amp; TARGETING</h2>
+            <table>
+              <tr><td><kbd>ESPACIO</kbd></td><td>Disparar arma seleccionada</td></tr>
+              <tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>Arma anterior / siguiente</td></tr>
+              <tr><td><kbd>ENTER</kbd> / <kbd>TAB</kbd></td><td>Siguiente objetivo</td></tr>
+              <tr><td><kbd>'</kbd></td><td>Objetivo más cercano a la mira</td></tr>
+              <tr><td><kbd>C</kbd> / <kbd>F</kbd></td><td>Chaff / bengalas (flare)</td></tr>
+              <tr><td><kbd>R</kbd> / <kbd>I</kbd></td><td>Jammer radar / jammer IR on-off</td></tr>
+              <tr><td><kbd>,</kbd> <kbd>.</kbd> o <kbd>-</kbd> <kbd>+</kbd></td><td>Zoom del radar / RWR</td></tr>
+              <tr><td><kbd>X</kbd> / <kbd>Z</kbd></td><td>Soltar / recoger suministros (junto a una caja)</td></tr>
+            </table>
+          </div>
+          <div>
+            <h2>MFD</h2>
+            <table>
+              <tr><td><kbd>A</kbd> / <kbd>Shift+A</kbd></td><td>Cambiar modo del MFD izquierdo</td></tr>
+              <tr><td><kbd>S</kbd> / <kbd>Shift+S</kbd></td><td>Cambiar modo del 2.º MFD (LHX, Osprey)</td></tr>
+              <tr><td><kbd>D</kbd> / <kbd>Shift+D</kbd></td><td>Cambiar modo del 3.er MFD (LHX)</td></tr>
+              <tr><td><kbd>W</kbd></td><td>Resaltar siguiente objetivo en el mapa</td></tr>
+            </table>
+            <h2>VIEWS</h2>
+            <table>
+              <tr><td><kbd>F1</kbd></td><td>Cabina (cockpit)</td></tr>
+              <tr><td><kbd>F2</kbd></td><td>Mástil (mast)</td></tr>
+              <tr><td><kbd>F3</kbd></td><td>Mapa táctico</td></tr>
+              <tr><td><kbd>F5</kbd></td><td>Chase plane (vista exterior)</td></tr>
+              <tr><td><kbd>F9</kbd></td><td>Satélite (vista cenital)</td></tr>
+              <tr><td><kbd>RETROCESO</kbd></td><td>Mostrar / ocultar la cabina</td></tr>
+            </table>
+            <h2>GAME</h2>
+            <table>
+              <tr><td><kbd>P</kbd> / <kbd>ESC</kbd></td><td>Pausa</td></tr>
+              <tr><td><kbd>Ctrl+Q</kbd></td><td>Abortar misión</td></tr>
+              <tr><td><kbd>Ctrl+R</kbd></td><td>Reabastecer armas ( Renuncias a los puntos )</td></tr>
+              <tr><td><kbd>M</kbd></td><td>Silenciar sonido</td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="row center"><button class="btn" id="btn-controls-close">◄ CLOSE</button></div>
+      </div>
+    </section>
+
+    <!-- ============================ CREDITS ============================ -->
+    <section id="scr-credits" class="screen">
+      <div class="veil"></div>
+      <div class="panel credits-panel">
+        <h1>CREDITS &amp; ABOUT</h1>
+        <div class="credits-body">
+          <p><b>LHX: Attack Chopper</b> — Electronic Arts, 1990. Diseño y dirección: Brent Iverson. Esta es una <b>recreación no oficial</b> para navegador, hecha como homenaje, sin afiliación con Electronic Arts.</p>
+          <p><b>Arte y datos originales:</b> cabinas de vuelta (AH-64, LHX, Osprey, UH-60), paleta VGA, mapa del mundo y escritorio de briefing, extraídos de <code>LHX0.LIB</code>…<code>LHX4.LIB</code> del LHX original (formato EALIB, LZSS y PXPK).</p>
+          <p><b>Terreno:</b> Libia, Vietnam y Alemania del Este georreferenciados con Sentinel-2 cloudless 2016 © EOX IT Services GmbH (contiene datos modificados de Copernicus Sentinel 2016, CC BY 4.0), Terrain Tiles de AWS Open Data (SRTM, GMTED y otros), datos de © OpenStreetMap contributors (ODbL), y posiciones de los cerros del juego según <code>kznsq/lhx-attack-chopper-gpu</code> (MIT).</p>
+          <p><b>Tecnología:</b> JavaScript, WebGL (three.js, MIT) y Web Audio. Modelos 3D procedurales escritos para esta versión inspirados en las siluetas del juego original.</p>
+          <p class="small-note">Consejo: prueba primero <i>FREE FLIGHT</i>, despega con <kbd>5</kbd> y luego vuelve a <kbd>3</kbd> para mantenerte en hover.</p>
+        </div>
+        <div class="row center"><button class="btn" id="btn-credits-close">◄ CLOSE</button></div>
+      </div>
+    </section>
+
+    <div id="loading">
+      <div class="load-box">
+        <div class="load-logo">LHX</div>
+        <div id="load-text">LOADING…</div>
+        <div class="load-bar"><div id="load-fill"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

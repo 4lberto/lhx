@@ -1,0 +1,7 @@
+# downloaded reference theatre data (23 MB, only needed to rebuild assets)
+tools/_ref/
+# intermediates that can be regenerated from original/ + tools/
+tools/extracted/
+tools/extracted_png/
+__pycache__/
+*.pyc

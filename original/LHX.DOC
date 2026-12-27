@@ -1,0 +1,120 @@
+
+
+                          Command Summary Card
+                           LHX Attack Chopper
+
+
+                           Flight Controls
+
+     @ - Autorotate on Tandy 1000's    ` - Autorotate on Others
+     1 - 0% Maximum Thrust             2 - 30% Maximum Thrust
+     3 - 50% Maximum Thrust            4 - 70% Maximum Thrust
+     5 - 100% Maximum Thrust           6 - -10% Maximum Thrust
+     7 - +10% Maximum Thrust           9 - Rotate Left
+     0 - Rotate Right
+
+               Control + an arrow to move the view angle.
+
+
+                           Cockpit Controls
+
+
+        Targting and Countermeasure Controls
+        ====================================
+
+         [ or ]               - Select Weapon
+         Spacebar or Button 0 - Fire Selected Weapon
+         Enter, or Button 1   - Select next target to the right of current
+                                target.
+         '                    - Select target closest to aiming crosshair
+         C                    - Drop chaff cartridge
+         F                    - Drop flare
+         R                    - Toggle radar jammers on and off
+         I                    - Toggle infrared jammers on and off
+         ,                    - Decrease RWR magnification
+         .                    - Increase RWR magnification
+
+
+        Multi-Function Display Controls
+        ===============================
+
+         A                    - Activate next mode on left-most MFD
+         Shift-A              - Activate previous mode on the left-most MFD
+         Ctrl-A               - Enter Config Mode on the left-most MFD
+         S                    - Activate next mode on the second MFD to the
+                                right (LHX, Opsrey Only)
+         Shift-S              - Activate previous mode on the second MFD to
+                                the right (LHX, Opsrey Only)
+         Ctrl-S               - Enter Config mode on the second MFD to the
+                                right (LHX, Osprey only)
+         D                    - Activate next mode on the third MFD to the
+                                right (LHX only)
+         Shift-D              - Activate previous mode on the third MFD to
+                                the right (LHX only)
+         Ctrl-D               - Enter Config mode on the third MFD to the
+                                right (LHX only)
+         W                    - Highlight the next waypoint on your MFD
+         Shift-W              - Highlight the previous waypoint on your MFD
+
+
+        Helicopter Controls
+        ===================
+
+         G                    - Toggle landing gear up and down (LHX, Osprey
+                                only)
+         V                    - Toggle Helicopter/Airplane mode on Opsrey
+         X                    - Drop supplies
+         Z                    - Pick up supplies
+
+
+        Game Controls
+        =============
+
+         Ctrl-P               - Pause the game. Press any key to resume.
+         Ctrl-Q               - Abort mission
+         Backspace            - Toggle cockpit on and off
+         T                    - Toggle time compression (2X)
+         Ctrl-R               - Resupply weapons (cheat). This forfeits all
+                                the points you get in the mission.
+
+        View Menu
+        =========
+
+         F1                   - Cockpit
+         F2                   - Mast (LHX, Osprey only)
+         F3                   - Map
+         F4                   - Right Side
+         Shift-F4             - Left Side
+         F5                   - Chase Plane
+         Shift-F5             - Front
+         F6                   - Ground
+         Shift-F6             - Circling
+         F7                   - Player --> Target
+         F8                   - Target --> Player
+         F9                   - Satellite - press F9 repeatedly to zoom out;
+                                and press Shift-F9 repeatedly to zoom in.
+         F10                  - Missle
+         Shift-F10            - Target
+         +                    - Zoom In
+         -                    - Zoom Out
+
+
+        List of Friendlies
+        ==================
+
+         For first-timers who dont want to accidentally destroy allied forces,
+         here is a list of targets you should not fire at if they appear in
+         your sights:
+
+          M1 Abrams Main Battle Tank
+          M2 Bradley Infantry Fighting Vechile
+          M113 Armored Personnel Carrier
+          UH-60 Blackhawk
+          Man (unarmed)
+          Any buildings in friendly territory.
+
+
+        Note = If you wish to center your joystick, type JTUNER at the dos
+               prompt.
+
+
