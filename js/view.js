@@ -491,7 +491,7 @@ export class View {
   }
 
   // ------------------------------------------------------------ cameras
-  updateCamera(game, mode, cockpitView, dt) {
+  updateCamera(game, mode, cockpitView, dt, layout) {
     const p = game.player, ac = game.ac, cam = this.camera;
     cam.rotation.order = 'YXZ';
     cam.up.set(0, 1, 0);
@@ -531,11 +531,17 @@ export class View {
       px = .5; py = .42;
     }
     cam.fov = fov;
-    cam.aspect = 4 / 3;
+    let aspect = 4 / 3, hLog = 200;
+    if (layout) {
+      // layout: {aspect, px, py, hLog} (principal point in normalised canvas coordinates and logical HUD height)
+      aspect = layout.aspect || aspect; px = layout.px; py = layout.py; hLog = layout.hLog || 200;
+    }
+    cam.aspect = aspect;
     cam.updateProjectionMatrix();
     // principal point offset (cockpit view looks at the centre of the cockpit's sky window)
     // In clip space y_clip = ... + m[9]*z_c, and z_c is negative in front, so the offset is negated.
     const nx = px * 2 - 1, ny = 1 - py * 2;
+    this.projH = hLog;
     if (Math.abs(nx) > 1e-4 || Math.abs(ny) > 1e-4) {
       cam.projectionMatrix.elements[8] = -nx;
       cam.projectionMatrix.elements[9] = -ny;
@@ -547,12 +553,12 @@ export class View {
     this.sky.updateMatrixWorld(true);
   }
 
-  // project world (game coords) to 320x200 overlay coordinates; returns {x,y,front}
+  // project world (game coords) to HUD logical coordinates (320 x projH); returns {x,y,front}
   project(gx, gy, gz, out = {}) {
     _v.set(gx, gy, -gz).applyMatrix4(this.camera.matrixWorldInverse);
     const front = _v.z < -1;
     _v.applyMatrix4(this.camera.projectionMatrix);
-    out.x = (_v.x + 1) * 160; out.y = (1 - _v.y) * 100; out.front = front && _v.z < 1;
+    out.x = (_v.x + 1) * 160; out.y = (1 - _v.y) * (this.projH || 200) * 0.5; out.front = front && _v.z < 1;
     return out;
   }
 

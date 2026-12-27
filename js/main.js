@@ -16,7 +16,8 @@ const app = {
   screen: 'title', missionId: null, aircraftId: 'apache', game: null,
   paused: false, endAt: null, debriefShown: false, prevScreen: 'title',
   keys: {}, cockpits: {}, cockpitImgs: {}, theatres: {}, texImgs: {}, mapImgs: {},
-  ui: { mode: 'cockpit', cockpitHidden: false, radarRange: 8000, radarIdx: 2, cockpitImg: null, cockpitDef: null, viewRect: { x: 0, y: 0, w: 320, h: 200 }, reticle: { x: 160, y: 100 }, targetLocked: false },
+  tall: false, Hlog: 200,
+  ui: { mode: 'cockpit', cockpitHidden: false, radarRange: 8000, radarIdx: 2, cockpitImg: null, cockpitDef: null, viewRect: { x: 0, y: 0, w: 320, h: 200 }, reticle: { x: 160, y: 100 }, targetLocked: false, tall: false, Hlog: 200, panelH: 124 },
 };
 const RADAR_RANGES = [3000, 6000, 12000, 24000, 48000];
 
@@ -79,6 +80,8 @@ async function boot() {
   bindKeys();
   resize();
   new ResizeObserver(resize).observe(stage);
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', () => setTimeout(resize, 120));
 
   setLoading('READY', 1);
   setTimeout(() => $('loading').classList.add('hidden'), 250);
@@ -87,9 +90,17 @@ async function boot() {
 }
 
 function resize() {
+  const vw = window.innerWidth || stage.clientWidth, vh = window.innerHeight || stage.clientHeight;
+  app.tall = vh > vw * 1.08; // portrait / tall viewport (phone, narrow side panel...)
+  stage.classList.toggle('tall', app.tall);
   const w = stage.clientWidth, h = stage.clientHeight;
   if (!w || !h) return;
   stage.style.setProperty('--u', (w / 320) + 'px');
+  const tallFlight = app.tall && stage.classList.contains('flying');
+  // in tall mode while flying the overlay is 320 logical px wide and as tall as the screen needs
+  app.Hlog = tallFlight ? Math.max(430, Math.min(960, Math.round(320 * h / w))) : 200;
+  if (hudCanvas.width !== 320 || hudCanvas.height !== app.Hlog) { hudCanvas.width = 320; hudCanvas.height = app.Hlog; }
+  if (hud) hud.setLayout(app.Hlog, tallFlight);
   if (view) view.resize(w, h);
 }
 
@@ -178,6 +189,7 @@ function launchMission(missionId, aircraftId) {
   app.keys = {};
   app.ui.mode = 'cockpit'; app.ui.cockpitHidden = false; app.ui.radarIdx = 1; app.ui.radarRange = RADAR_RANGES[1];
   stage.classList.add('flying');
+  resize();
   showScreen(null);
   if (m.startMsg) game.msg(m.startMsg, 'info', 7);
   lastT = performance.now();
@@ -210,6 +222,7 @@ function abortMission() {
 function leaveGame() {
   app.game = null; app.paused = false; app.endAt = null; app.debriefShown = false;
   stage.classList.remove('flying');
+  resize();
   audio.silenceEngine();
   hud.ctx.clearRect(0, 0, 320, 200);
 }
@@ -362,6 +375,23 @@ function updateUiForFrame(g) {
   ui.cockpitDef = cdef;
   ui.cockpitImg = app.cockpitImgs[ac.cockpit];
   const sx = cdef.skybox; // [x0,y0,x1,y1]
+  ui.tall = app.tall && stage.classList.contains('flying');
+  ui.Hlog = app.Hlog;
+  ui.panelH = 124;
+  ui.targetLocked = !!(g.targetId != null && g.threats && (g.threats.locking.length > 0));
+  if (ui.tall) {
+    // tall/portrait layout: world fills the screen above a bottom instrument panel
+    const wTop = app.Hlog - ui.panelH;
+    if (ui.mode === 'map') {
+      ui.reticle = { x: 160, y: 100 };
+      ui.viewRect = { x: 2, y: 20, w: 316, h: app.Hlog - 24 };
+    } else {
+      ui.reticle = { x: 160, y: Math.round(wTop * 0.50) };
+      ui.viewRect = { x: 2, y: 20, w: 316, h: wTop - 24 };
+    }
+    void p;
+    return;
+  }
   if (ui.mode === 'cockpit') {
     ui.reticle = { x: cdef.view[0], y: cdef.view[1] };
     ui.viewRect = { x: Math.max(0, sx[0]) + 1, y: Math.max(0, sx[1]) + 1, w: Math.min(319, sx[2]) - Math.max(0, sx[0]) - 1, h: Math.min(199, sx[3]) - Math.max(0, sx[1]) - 1 };
@@ -379,7 +409,6 @@ function updateUiForFrame(g) {
     ui.reticle = { x: 160, y: 100 };
     ui.viewRect = { x: 2, y: 20, w: 316, h: 170 };
   }
-  ui.targetLocked = !!(g.targetId != null && g.threats && (g.threats.locking.length > 0));
   void p;
 }
 
@@ -407,7 +436,13 @@ function loop(now) {
   updateUiForFrame(g);
   const cdef = app.cockpits[g.ac.cockpit];
   view.showPlayer = app.ui.mode === 'chase' || app.ui.mode === 'satellite' || app.ui.mode === 'map';
-  view.updateCamera(g, app.ui.mode, cdef, dt);
+  const sw = stage.clientWidth || 4, sh = stage.clientHeight || 3;
+  view.updateCamera(g, app.ui.mode, cdef, dt, {
+    aspect: sw / sh,
+    px: app.ui.reticle.x / 320,
+    py: app.ui.reticle.y / (app.ui.Hlog || 200),
+    hLog: app.ui.Hlog || 200,
+  });
   if (app.ui.mode !== 'map') view.render();
   hud.draw(g, view, app.ui);
   audio.update(g, dt);

@@ -22,6 +22,9 @@ Abre `http://<ip-de-la-máquina>:8090/` en el navegador (escritorio, teclado).
 
 1. **START MISSION** → elige teatro y escenario (FREE FLIGHT es el tutorial).
 2. En el briefing (escritorio original del juego) elige aeronave con `◄` `►` y pulsa **LAUNCH**.
+   En pantallas verticales/estrechas (móvil o panel lateral) el vuelo ocupa toda la pantalla con
+   un HUD y un panel inferior con los MFD ampliados; en pantallas horizontales se usa la cabina
+   original 4:3.
 3. En vuelo:
    - `5` colectivo máximo para despegar; `3` = 50% (hover); `1`–`4` presets; `6`/`7` ±10%.
    - Flechas o teclado numérico (`8/2/4/6`, `5` centra) = cyclic; `Q`/`E` = rudder; `G` tren.
