@@ -68,6 +68,8 @@ Abre `http://<ip-de-la-máquina>:8090/` en el navegador (escritorio, teclado).
 - Motor de vuelo arcade (helicóptero + modo avión del Osprey), armas (cañón, cohetes, Hellfire,
   Stinger/Sidewinder), contramedidas, IA de SAM/AAA/vehículos/aviación, objetivos y debriefing.
 - Modelos 3D procedurales (low-poly, inspirados en las siluetas del original) en `js/models.js`.
+- Detalle procedural del terreno en el shader (fbm en coordenadas de mundo que se intensifica al
+  acercarse al suelo): rompe la textura satelital de ~16 m/píxel y hace evidente la velocidad y la altura.
 - MFD programables (WPN / TGT / MAP / SYS) dibujados en canvas 320×200, HUD, mapa táctico.
 - Sonido procedural con Web Audio (rotor, turbina, cañón, explosiones, alarmas, radio).
 - Menús y briefing en HTML/CSS con el arte original como fondo.

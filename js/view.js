@@ -161,6 +161,52 @@ export class View {
     tex.needsUpdate = true;
     this.terrainTex = tex;
     const matl = new THREE.MeshStandardMaterial({ map: tex, roughness: 1, metalness: 0 });
+    // Procedural ground detail: the satellite texture is ~16 m per texel, so close to the ground it
+    // looks like huge blurry pixels. We add world-space fbm detail (mottling + fine grain) that fades
+    // in as the terrain gets closer to the camera; it is static in world coordinates, so it also
+    // makes speed over the ground much easier to read.
+    if (this.soft) matl.defines = { LHX_LOWQ: '' };
+    matl.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vWPos;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\n\tvWPos = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>
+          varying vec3 vWPos;
+          float lhxHash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+          float lhxNoise(vec2 p) {
+            vec2 i = floor(p), f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            float a = lhxHash(i), b = lhxHash(i + vec2(1.0, 0.0)), c = lhxHash(i + vec2(0.0, 1.0)), d = lhxHash(i + vec2(1.0, 1.0));
+            return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+          }
+        `)
+        .replace('#include <map_fragment>', `#include <map_fragment>
+          {
+            vec2 wp = vWPos.xz;
+            float dist = length(vWPos - cameraPosition);
+            float nearW = 1.0 - smoothstep(90.0, 1500.0, dist);
+            float veryNear = 1.0 - smoothstep(40.0, 700.0, dist);
+            #ifdef LHX_LOWQ
+              float mid = 0.5 * lhxNoise(wp * 0.028) + 0.5 * lhxNoise(wp * 0.061 + 9.7);
+              float fine = lhxNoise(wp * 0.17 + 3.0);
+              float grain = lhxNoise(wp * 0.62);
+            #else
+              float mid = 0.54 * lhxNoise(wp * 0.028) + 0.30 * lhxNoise(wp * 0.058 + 7.1) + 0.16 * lhxNoise(wp * 0.121 + 13.7);
+              float fine = 0.64 * lhxNoise(wp * 0.17 + 3.0) + 0.36 * lhxNoise(wp * 0.345 + 17.3);
+              float grain = 0.6 * lhxNoise(wp * 0.62 + 5.0) + 0.4 * lhxNoise(wp * 1.37 + 3.1);
+            #endif
+            float detail = (mid - 0.5) * 0.55 + (fine - 0.5) * (0.28 + 0.55 * nearW) + (grain - 0.5) * 0.62 * veryNear;
+            detail = clamp(detail, -0.45, 0.45);
+            vec3 col = diffuseColor.rgb;
+            float lum = dot(col, vec3(0.299, 0.587, 0.114));
+            col = mix(vec3(lum), col, 1.0 + detail * 0.95);   // richer / duller patches
+            col *= 1.0 + detail * 0.9;                         // brightness mottling
+            col = mix(col, col * vec3(1.08, 1.03, 0.86), clamp((fine - 0.5) * 1.5 * nearW, -0.35, 0.7));
+            diffuseColor.rgb = col;
+          }
+        `);
+    };
     this.terrain = new THREE.Mesh(geo, matl);
     this.terrain.position.set(theatre.centre.x, 0, -theatre.centre.z);
     this.terrain.matrixAutoUpdate = false;
