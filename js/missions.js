@@ -3,13 +3,50 @@
 // Scenario names and titles are taken from the original LHX scenario table (LHX2/scenario.bin, LHX3/*.S).
 
 export const THEATRES = {
+  guadalajara: { id: 'guadalajara', label: 'ESPAÑA', region: 'GUADALAJARA · Alcarria y Sierra Norte', map: 'assets/theatre/guadalajara_map.jpg', terrain: 'assets/theatre/guadalajara_terrain.json', tex: 'assets/theatre/guadalajara.jpg' },
   gulf:   { id: 'gulf',   label: 'GULF',   region: 'LIBIA · Nafusa',        map: 'assets/theatre/gulf_map.jpg',   terrain: 'assets/theatre/gulf_terrain.json',   tex: 'assets/theatre/gulf.jpg' },
   asia:   { id: 'asia',   label: 'ASIA',   region: 'VIETNAM · Dong Ha',     map: 'assets/theatre/asia_map.jpg',   terrain: 'assets/theatre/asia_terrain.json',   tex: 'assets/theatre/asia.jpg' },
   europe: { id: 'europe', label: 'EUROPE', region: 'RDA · Altmark',         map: 'assets/theatre/europe_map.jpg', terrain: 'assets/theatre/europe_terrain.json', tex: 'assets/theatre/europe.jpg' },
 };
-export const THEATRE_ORDER = ['gulf', 'asia', 'europe'];
+export const THEATRE_ORDER = ['guadalajara', 'gulf', 'asia', 'europe'];
 
 export const MISSIONS = [
+  // ------------------------------------------------------------------ SPAIN · demo
+  {
+    id: 'demo', theatre: 'guadalajara', scenario: 'DEMO.S', title: 'DEMO · GUADALAJARA', codename: 'ALCARRIA',
+    date: 'HOY', location: 'Guadalajara, España · 72 × 72 km reales',
+    summary: 'Misión de demostración sobre la topografía real de Guadalajara: valle del Henares, Alcarria y las sierras del norte.',
+    briefing:
+`BRIEFING OFFICER: BRENT "BUZZBOY" IVERSON
+CODENAME: ALCARRIA (DEMO)
+
+Misión de demostración sobre la topografía REAL de Guadalajara (España). El relieve y la imagen de satélite son datos reales (SRTM + Sentinel-2), a escala real: la ciudad queda al sureste de la base, en el valle del Henares; al norte y al noroeste se levantan las sierras (Sierra de la Cabrera, Sierra Norte).
+
+PISTA: pulsa 5 para despegar y 3 para mantener el hover. Vuela hacia el norte para ver las montañas; F3 abre el mapa táctico y F5 la vista exterior. Prueba la página CAM del MFD central: al seleccionar un blanco lo verás ampliado en 3D.
+
+En el campo hay 4 blancos de práctica: dos carros, un blindado y un camión. Destrúyelos con cañón, cohetes o Hellfire. Un ZSU-23 opcional vigila el este.
+
+OJO: junto a la base hay un M113 y un M1 aliados. No les dispares.`,
+    spawn: { fx: .60, fz: .30, heading: 340 },
+    units: [
+      { kind: 't72', fx: .535, fz: .475, tag: 'drill', heading: 250 },
+      { kind: 'bmp2', fx: .665, fz: .500, tag: 'drill', heading: 200 },
+      { kind: 'truck', fx: .455, fz: .395, tag: 'drill', heading: 290 },
+      { kind: 't72', fx: .700, fz: .430, tag: 'drill', heading: 220 },
+      { kind: 'zsu23', fx: .730, fz: .410, tag: 'aaa', heading: 200 },
+      { kind: 'm113', fx: .617, fz: .305, heading: 90 },
+      { kind: 'm1', fx: .583, fz: .313, heading: 90 },
+      { kind: 'crate', fx: .602, fz: .292 },
+      { kind: 'tree', fx: .615, fz: .332 }, { kind: 'tree', fx: .586, fz: .341 }, { kind: 'tree', fx: .633, fz: .362 },
+      { kind: 'tree', fx: .545, fz: .425 }, { kind: 'tree', fx: .662, fz: .418 }, { kind: 'tree', fx: .506, fz: .372 },
+    ],
+    objectives: [
+      { type: 'destroy', tag: 'drill', label: 'Destruir los 4 blancos de práctica', primary: true },
+      { type: 'destroy', tag: 'aaa', label: 'Silenciar el ZSU-23 (opcional)', primary: false, bonus: 80 },
+    ],
+    startMsg: 'DEMO · GUADALAJARA: pulsa 5 para despegar. Las sierras están al norte.',
+    success: '¡Buen vuelo sobre Guadalajara! Blancos de práctica destruidos.',
+  },
   // ------------------------------------------------------------------ GULF
   {
     id: 'free', theatre: 'gulf', scenario: 'FREE.S', title: 'FREE FLIGHT', codename: 'DESERT WARM-UP',

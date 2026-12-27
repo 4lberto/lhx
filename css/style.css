@@ -53,7 +53,7 @@ code{color:#9fe8ff}
 #scr-missions{background:#000}
 #scr-missions .veil{background:linear-gradient(rgba(0,0,20,.9),rgba(0,0,20,.86)),url(../assets/menu/tour2.png) center/100% 100% no-repeat;image-rendering:pixelated}
 .missions-wrap{position:absolute;inset:0;padding:calc(var(--u)*7) calc(var(--u)*10) calc(var(--u)*6);display:flex;flex-direction:column}
-.missions-cols{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--u)*7);min-height:0}
+.missions-cols{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:calc(var(--u)*4);min-height:0}
 .mcol{background:rgba(3,3,24,.78);border:calc(var(--u)*.7) solid #3b3b9a;padding:calc(var(--u)*4);overflow:auto}
 .mcol h3{margin:0 0 calc(var(--u)*3);font-size:calc(var(--u)*7.2);letter-spacing:calc(var(--u)*1);color:#9fe8ff;border-bottom:1px dashed #3b3b9a;padding-bottom:calc(var(--u)*2)}
 .mcol h3 small{display:block;color:#ccb;font-size:calc(var(--u)*4.6);letter-spacing:calc(var(--u)*.4);font-weight:normal}

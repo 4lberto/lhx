@@ -39,6 +39,7 @@ Abre `http://<ip-de-la-máquina>:8090/` en el navegador (escritorio, teclado).
 
 | Teatro | Escenario | Título | Objetivo |
 |---|---|---|---|
+| ESPAÑA (Guadalajara) | `DEMO.S` | DEMO · GUADALAJARA | demo sobre topografía real de Guadalajara: vuela hacia las sierras y destruye 4 blancos |
 | GULF (Libia) | `FREE.S` | FREE FLIGHT | tutorial: despegar y destruir 4 blancos |
 | GULF (Libia) | `STRIKEA.S` | ALPHA STRIKE | 2 baterías SA-6 + radar (ojo con los aliados) |
 | ASIA (Vietnam) | `PILOT.S` | DUSTOFF | recoger al piloto derribado y volver a la base |
@@ -57,6 +58,7 @@ Abre `http://<ip-de-la-máquina>:8090/` en el navegador (escritorio, teclado).
 - **Escenarios y títulos** tomados de `LHX2/scenario.bin` y `LHX3/*.S` (Alpha Strike, Dustoff,
   Truck Convoy, Palace, Aerial Intercept, Free Flight…). Frases como *THE PILOT IS NOW ON BOARD* son
   del propio juego.
+- **Guadalajara (España)**: teatro adicional para la misión DEMO, a escala real: recuadro de 72×72 km centrado en 40.78°N, 3.25°O (Guadalajara, valle del Henares, Alcarria, Sierra de la Cabrera y Sierra Norte), con alturas SRTM (Terrain Tiles, AWS Open Data) e imagen Sentinel-2 cloudless de EOX IT Services GmbH (CC BY 4.0). Se descarga con `tools/fetch_guadalajara.py`.
 - **Terreno**: los tres teatros georreferenciados del proyecto
   [kznsq/lhx-attack-chopper-gpu](https://github.com/kznsq/lhx-attack-chopper-gpu) (MIT) con
   Sentinel-2 cloudless 2016 © EOX IT Services GmbH (datos modificados Copernicus Sentinel 2016, CC BY 4.0),
@@ -100,6 +102,7 @@ assets/theatre/*.jpg|json     texturas, minimapas y relieves de los 3 teatros
 vendor/three.module.min.js    three.js r160 (MIT)
 original/                     archivos DOS originales del LHX (LHX.EXE, LHX0-4.LIB, LHX.DOC…)
 tools/
+  fetch_guadalajara.py        descarga relieve (terrarium z12) y Sentinel-2 cloudless (EOX) de Guadalajara → tools/_ref/terrain/guadalajara*
   lzx.py                      extractor EALIB (LZSS) → tools/extracted/
   pic.py                      decodificador PXPK (.PIC) → tools/extracted_png/
   build_assets.py             genera assets/ a partir de tools/extracted y tools/_ref

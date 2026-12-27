@@ -10,6 +10,7 @@
 // line-of-sight and collisions stay consistent.
 
 const ENHANCE = {
+  guadalajara: { exag: 1.20, plain: 14, mount: 130, rough: 38 },
   gulf:   { exag: 1.75, plain: 30, mount: 340, rough: 60 },
   asia:   { exag: 1.55, plain: 38, mount: 330, rough: 68 },
   europe: { exag: 2.10, plain: 30, mount: 150, rough: 42 },

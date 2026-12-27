@@ -148,6 +148,6 @@ def build_theatre(name):
     json.dump(meta, open(os.path.join(WEB, 'theatre', name + '_terrain.json'), 'w'))
     print('theatre', name, j['theatre'], 'hmin/hmax half-ft', round(hmin), round(hmax), 'bytes', len(bytes8))
 
-for name in ['gulf', 'asia', 'europe']:
+for name in ['gulf', 'asia', 'europe', 'guadalajara']:
     build_theatre(name)
 print('done')

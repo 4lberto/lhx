@@ -4,9 +4,16 @@ import { createModel, mat } from './models.js';
 import { AIRCRAFT } from './config.js';
 
 const SKY = {
+  guadalajara: { top: 0x2d6fd0, horizon: 0xd9d1bd, ground: 0x7a6a48 },
   gulf:   { top: 0x2a63c8, horizon: 0xd6c9ab, ground: 0x8a7a5a },
   asia:   { top: 0x2f6bc4, horizon: 0xc2cfd8, ground: 0x465a36 },
   europe: { top: 0x3a74c8, horizon: 0xc8d0d8, ground: 0x56633e },
+};
+// per-theatre camera/fog range: Guadalajara is real-world scale (72 km box) and its mountains are
+// ~40 km from the city, so it uses a longer view range and haze instead of the default close fog.
+const VIEWCFG = {
+  default: { near: 2, far: 60000, fogNear: 4200, fogFar: 32000 },
+  guadalajara: { near: 6, far: 190000, fogNear: 9000, fogFar: 200000 },
 };
 const _v = new THREE.Vector3();
 const _v2 = new THREE.Vector3();
@@ -223,6 +230,9 @@ export class View {
     this.skyMat.uniforms.uHorizon.value.setHex(sk.horizon);
     this.scene.fog.color.setHex(sk.horizon);
     this.hemi.groundColor.setHex(sk.ground);
+    const vc = VIEWCFG[theatre.id] || VIEWCFG.default;
+    this.camNear = vc.near; this.camFar = vc.far;
+    this.scene.fog.near = vc.fogNear; this.scene.fog.far = vc.fogFar;
   }
 
   resize(w, h) {
@@ -554,7 +564,7 @@ export class View {
     const p = game.player, ac = game.ac, cam = this.camera;
     cam.rotation.order = 'YXZ';
     cam.up.set(0, 1, 0);
-    cam.near = 2; cam.far = 60000;
+    cam.near = this.camNear || 2; cam.far = this.camFar || 60000;
     const sh = game.camShake;
     const jx = (Math.random() - .5) * sh * .02, jy = (Math.random() - .5) * sh * .02;
     let fov = 66, px = 0.5, py = 0.5;
@@ -626,7 +636,7 @@ export class View {
         const ins = layout.inset, hl = layout.hLog || 200, W = this.cssW, H = this.cssH;
         const sw = ins.w / 320 * W, sh = ins.h / hl * H;
         tc.aspect = sw / Math.max(1, sh);
-        tc.near = 2; tc.far = 60000;
+        tc.near = this.camNear || 2; tc.far = this.camFar || 60000;
         tc.up.set(0, 1, 0);
         tc.position.set(p.x, p.y + 4, -p.z);
         tc.lookAt(c.x, c.y, -c.z);
