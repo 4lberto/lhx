@@ -69,7 +69,6 @@ export class Hud {
       if (ui.mode !== 'satellite') this._drawReticle(game, ui);
       this._drawObjectiveMarkers(game, view, ui);
       this._drawTargetBox(game, view, ui);
-      if (ui.targetInset) this._drawInsetFrame(game, ui.targetInset);
       this._drawHeadingTape(game, ui);
       this._drawWarnings(game, ui);
       this._drawMessages(game, this.H - (ui.panelH || 124) - 2);
@@ -92,7 +91,6 @@ export class Hud {
     if (ui.mode !== 'satellite') this._drawReticle(game, ui);
     this._drawObjectiveMarkers(game, view, ui);
     this._drawTargetBox(game, view, ui);
-    if (ui.targetInset) this._drawInsetFrame(game, ui.targetInset);
     this._drawHeadingTape(game, ui);
     this._drawReadouts(game, ui, showCockpit);
     this._drawWarnings(game, ui);
@@ -211,37 +209,6 @@ export class Hud {
 
   _drawObjectiveMarkers() { /* handled inside _drawTargetBox */ }
 
-  // ============================================================ zoomed target camera (TADS) inset frame
-  _drawInsetFrame(game, r) {
-    const ctx = this.ctx, p = game.player;
-    const t = game.targetId != null ? game.getUnit(game.targetId) : null;
-    if (!t || !t.alive) return;
-    const { x, y, w, h } = r;
-    const c = game.unitCentre(t);
-    const dist = Math.hypot(c.x - p.x, c.y - (p.y + 3), c.z - p.z);
-    // bezel
-    ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.lineWidth = 3; ctx.strokeRect(x - 1, y - 1, w + 2, h + 2);
-    ctx.strokeStyle = G; ctx.lineWidth = 1; ctx.strokeRect(x + .5, y + .5, w - 1, h - 1);
-    // amber corner ticks
-    ctx.strokeStyle = AMBER; ctx.lineWidth = 1;
-    const tk = 5;
-    ctx.beginPath();
-    ctx.moveTo(x + .5, y + tk + .5); ctx.lineTo(x + .5, y + .5); ctx.lineTo(x + tk + .5, y + .5);
-    ctx.moveTo(x + w - tk - .5, y + .5); ctx.lineTo(x + w - .5, y + .5); ctx.lineTo(x + w - .5, y + tk + .5);
-    ctx.moveTo(x + .5, y + h - tk - .5); ctx.lineTo(x + .5, y + h - .5); ctx.lineTo(x + tk + .5, y + h - .5);
-    ctx.moveTo(x + w - tk - .5, y + h - .5); ctx.lineTo(x + w - .5, y + h - .5); ctx.lineTo(x + w - .5, y + h - tk - .5);
-    ctx.stroke();
-    // centre crosshair
-    const cx = x + w / 2, cy = y + h / 2;
-    ctx.strokeStyle = 'rgba(61,255,122,.85)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(cx - 5, cy + .5); ctx.lineTo(cx - 2, cy + .5); ctx.moveTo(cx + 2, cy + .5); ctx.lineTo(cx + 5, cy + .5); ctx.moveTo(cx + .5, cy - 5); ctx.lineTo(cx + .5, cy - 2); ctx.moveTo(cx + .5, cy + 2); ctx.lineTo(cx + .5, cy + 5); ctx.stroke();
-    // labels
-    this.text('TGT CAM', x, y - 8, G, 'left', this.tall ? FONTB : FONT);
-    const dy = fmtDist(dist);
-    ctx.fillStyle = 'rgba(0,10,4,.6)'; ctx.fillRect(x + w - 33, y + h - 9, 31, 8);
-    this.text(dy, x + w - 3, y + h - 8, AMBER, 'right', FONT, false);
-  }
-
   // ============================================================ heading tape
   _drawHeadingTape(game, ui) {
     if (ui.mode === 'satellite') return;
@@ -301,6 +268,12 @@ export class Hud {
     const ctx = this.ctx, p = game.player, ac = game.ac;
     const [x, y, w, h] = r;
     const mode = forceMode || game.mfdMode(i);
+    if (mode === 'CAM') {
+      // live zoomed target camera (rendered by WebGL into this rectangle); only the bezel/text are drawn here
+      this._drawCamMfd(game, x, y, w, h, ui);
+      ctx.strokeStyle = '#0c3a1c'; ctx.lineWidth = 1; ctx.strokeRect(x + .5, y + .5, w - 1, h - 1);
+      return;
+    }
     ctx.save();
     ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
     ctx.fillStyle = '#010803'; ctx.fillRect(x, y, w, h);
@@ -308,7 +281,9 @@ export class Hud {
     ctx.fillStyle = '#0a2a16'; ctx.fillRect(x, y, w, 8);
     this.text('<' + mode + '>', x + w / 2, y + 1, G, 'center', FONTB, false);
     const cy = y + 10;
-    if (mode === 'WPN') {
+    if (mode === 'OBJ') {
+      this._drawObjMfd(game, x, y, w, h);
+    } else if (mode === 'WPN') {
       let row = 0;
       const lines = [];
       p.weapons.forEach((ww, k) => {
@@ -429,6 +404,91 @@ export class Hud {
     this.text('N^', x + w - 2, y + 1, G, 'right', FONT, false);
   }
 
+  // ============================================================ CAM page: zoomed target camera
+  _drawCamMfd(game, x, y, w, h, ui) {
+    const ctx = this.ctx;
+    const t = game.targetId != null ? game.getUnit(game.targetId) : null;
+    const alive = !!(t && t.alive);
+    if (alive) ctx.clearRect(x, y, w, h); // let the WebGL camera view underneath show through
+    else { ctx.fillStyle = '#010803'; ctx.fillRect(x, y, w, h); }
+    ctx.fillStyle = '#0a2a16'; ctx.fillRect(x, y, w, 8);
+    this.text('<CAM>', x + w / 2, y + 1, G, 'center', FONTB, false);
+    const ix = x + w * (1 / 80), iy = y + h * (9 / 57), iw = w * (78 / 80), ih = h * (47 / 57);
+    if (!alive) {
+      this.text('NO TARGET', x + w / 2, iy + ih * 0.34, G2, 'center', FONT, false);
+      this.text("ENTER / '", x + w / 2, iy + ih * 0.34 + 9, G2, 'center', FONT, false);
+      return;
+    }
+    const p = game.player, c = game.unitCentre(t);
+    const dist = Math.hypot(c.x - p.x, c.y - (p.y + 3), c.z - p.z);
+    // centre crosshair
+    const cx = ix + iw / 2, cy = iy + ih / 2;
+    const segs = [[-6, 0, -2, 0], [2, 0, 6, 0], [0, -5, 0, -2], [0, 2, 0, 5]];
+    ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 2.4;
+    for (const [ax, ay, bx, by] of segs) { ctx.beginPath(); ctx.moveTo(cx + ax, cy + ay); ctx.lineTo(cx + bx, cy + by); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(61,255,122,.95)'; ctx.lineWidth = 1;
+    for (const [ax, ay, bx, by] of segs) { ctx.beginPath(); ctx.moveTo(cx + ax, cy + ay); ctx.lineTo(cx + bx, cy + by); ctx.stroke(); }
+    ctx.fillStyle = G; ctx.fillRect(cx - .5, cy - .5, 1.5, 1.5);
+    // bottom caption strip: target name + range
+    ctx.fillStyle = 'rgba(0,10,4,.62)'; ctx.fillRect(ix, iy + ih - 8, iw, 8);
+    this.text(cut(cut(t.name, 13) + ' ' + fmtDist(dist), 21), ix + iw / 2, iy + ih - 7, AMBER, 'center', FONT, false);
+    // amber corner ticks
+    ctx.strokeStyle = 'rgba(255,204,51,.9)'; ctx.lineWidth = 1;
+    const k = 4;
+    ctx.beginPath();
+    ctx.moveTo(ix + k + .5, iy + .5); ctx.lineTo(ix + .5, iy + .5); ctx.lineTo(ix + .5, iy + k + .5);
+    ctx.moveTo(ix + iw - k - .5, iy + .5); ctx.lineTo(ix + iw - .5, iy + .5); ctx.lineTo(ix + iw - .5, iy + k + .5);
+    ctx.moveTo(ix + k + .5, iy + ih - .5); ctx.lineTo(ix + .5, iy + ih - .5); ctx.lineTo(ix + .5, iy + ih - k - .5);
+    ctx.moveTo(ix + iw - k - .5, iy + ih - .5); ctx.lineTo(ix + iw - .5, iy + ih - .5); ctx.lineTo(ix + iw - .5, iy + ih - k - .5);
+    ctx.stroke();
+  }
+
+  // ============================================================ OBJ page: mission objectives
+  _drawObjMfd(game, x, y, w, h) {
+    const SHORT = { drill: 'BLANCOS', sam: 'SAM', radar: 'RADAR', aaa: 'AAA', armor: 'BLINDADOS', palace: 'BUNKER', mig: 'MIG-27', helo: 'HELO' };
+    const short = (o) => o.type === 'pickup' ? 'PILOTO' : o.type === 'extract' ? 'BASE' : o.type === 'protect' ? 'CONVOY' : (SHORT[o.tag] || cut(o.label, 10));
+    let row = 0;
+    const cy = y + 10;
+    for (const o of game.objectives) {
+      let txt, col;
+      const ok = !!o.done;
+      if (o.type === 'destroy') txt = (ok ? '[x] ' : '[ ] ') + short(o) + ' ' + (o.total - o.alive) + '/' + o.total;
+      else if (o.type === 'protect') txt = (ok ? '[x] ' : '[ ] ') + 'CONVOY ' + o.alive + '/' + o.total;
+      else txt = (ok ? '[x] ' : '[ ] ') + short(o);
+      if (ok) col = o.primary ? G : G2;
+      else col = o.primary ? AMBER : '#4f8a68';
+      this.text(cut(txt, 21), x + 2, cy + row * 7, col, 'left', FONT, false);
+      row++;
+      if (row >= 6) break;
+    }
+    const t = game.time;
+    this.text('SCORE ' + (game.stats.noScore ? '---' : game.stats.score) + '  ' + Math.floor(t / 60) + ':' + pad(t % 60, 2), x + 2, y + h - 7, AMBER, 'left', FONT, false);
+  }
+
+  // ============================================================ MFD screen rectangles for the current layout
+  mfdLayout(ac, ui) {
+    const n = ac.mfds.length, out = [];
+    if (this.tall) {
+      const H = this.H, ph = ui.panelH || 124, y0 = H - ph;
+      if (n >= 3) {
+        const s = 1.25, mw = 80 * s, mh = 57 * s, gap = 5, x0 = (320 - (3 * mw + 2 * gap)) / 2, y = y0 + ph - mh - 3;
+        for (let i = 0; i < 3; i++) out.push({ idx: i, x: x0 + i * (mw + gap), y, w: mw, h: mh });
+      } else if (n === 2) {
+        const s = 1.55, mw = 80 * s, mh = 57 * s, gap = 8, x0 = (320 - (2 * mw + gap)) / 2, y = y0 + ph - mh - 3;
+        for (let i = 0; i < 2; i++) out.push({ idx: i, x: x0 + i * (mw + gap), y, w: mw, h: mh });
+      } else {
+        const s = 1.55, mw = 80 * s, mh = 57 * s, y = y0 + ph - mh - 3;
+        out.push({ idx: 0, x: (320 - mw) / 2, y, w: mw, h: mh });
+      }
+      return out;
+    }
+    const cdef = ui.cockpitDef;
+    if (ui.mode === 'cockpit' && !ui.cockpitHidden && cdef) {
+      cdef.mfds.forEach((r, i) => out.push({ idx: i, x: r[0], y: r[1], w: r[2], h: r[3] }));
+    }
+    return out;
+  }
+
   // ============================================================ warnings
   _drawWarnings(game, ui) {
     const ctx = this.ctx, p = game.player, t = game.threats;
@@ -514,23 +574,12 @@ export class Hud {
     const l2 = '>' + def.short + ' ' + pad(w.ammo, 4) + '  ' + extra + ' CH ' + pad(p.chaff, 2) + ' FL ' + pad(p.flares, 2) + '  HDG ' + pad(hdg, 3);
     this.text(cut(l2, 56), 5, y0 + 15, w.ammo > 0 ? AMBER : RED, 'left', FONT7, false);
     // MFDs: the same live pages as in the cockpit, drawn scaled up
-    const n = ac.mfds.length;
-    const drawScaled = (i, x, y, s) => {
-      const mw = 80, mh = 57;
-      ctx.save(); ctx.beginPath(); ctx.rect(x, y, mw * s, mh * s); ctx.clip();
-      ctx.translate(x, y); ctx.scale(s, s);
-      this._drawMfd(game, i, [0, 0, mw, mh], ui);
+    for (const r of this.mfdLayout(ac, ui)) {
+      const s = r.w / 80;
+      ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
+      ctx.translate(r.x, r.y); ctx.scale(s, s);
+      this._drawMfd(game, r.idx, [0, 0, 80, 57], ui);
       ctx.restore();
-    };
-    if (n >= 3) {
-      const s = 1.25, mw = 80 * s, gap = 5, x0 = (320 - (3 * mw + 2 * gap)) / 2, y = y0 + ph - 57 * s - 3;
-      for (let i = 0; i < 3; i++) drawScaled(i, x0 + i * (mw + gap), y, s);
-    } else if (n === 2) {
-      const s = 1.55, mw = 80 * s, gap = 8, x0 = (320 - (2 * mw + gap)) / 2, y = y0 + ph - 57 * s - 3;
-      for (let i = 0; i < 2; i++) drawScaled(i, x0 + i * (mw + gap), y, s);
-    } else {
-      const s = 1.55, mw = 80 * s, y = y0 + ph - 57 * s - 3;
-      drawScaled(0, (320 - mw) / 2, y, s);
     }
     // hull bar along the bottom edge
     ctx.fillStyle = '#0b1a2a'; ctx.fillRect(0, H - 3, 320, 3);

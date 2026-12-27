@@ -74,8 +74,9 @@ Abre `http://<ip-de-la-máquina>:8090/` en el navegador (escritorio, teclado).
   relieve procedural determinista (ondulaciones suaves + crestas/escalones en zonas altas); física y
   render usan la misma rejilla.
 - MFD programables (WPN / TGT / MAP / SYS) dibujados en canvas 320×200, HUD, mapa táctico.
-- Cámara de objetivo («TGT CAM»): al seleccionar un objetivo se muestra en la ventana 3D un recuadro
-  con una vista ampliada del objetivo (cámara con zoom que lo encuadra automáticamente).
+- Pantalla central (MFD) con tres páginas principales que se cambian con `A`/`S`/`D`: **CAM** (cámara de
+  objetivo: vista 3D ampliada del objetivo seleccionado, encuadrada automáticamente), **WPN** (munición)
+  y **OBJ** (objetivos de la misión), además de TGT/MAP/SYS.
 - Sonido procedural con Web Audio (rotor, turbina, cañón, explosiones, alarmas, radio).
 - Menús y briefing en HTML/CSS con el arte original como fondo.
 
