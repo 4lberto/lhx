@@ -70,6 +70,9 @@ Abre `http://<ip-de-la-máquina>:8090/` en el navegador (escritorio, teclado).
 - Modelos 3D procedurales (low-poly, inspirados en las siluetas del original) en `js/models.js`.
 - Detalle procedural del terreno en el shader (fbm en coordenadas de mundo que se intensifica al
   acercarse al suelo): rompe la textura satelital de ~16 m/píxel y hace evidente la velocidad y la altura.
+- Relieve aumentado al cargar (`js/terrain.js`): rejilla 513×513, exageración vertical por teatro y
+  relieve procedural determinista (ondulaciones suaves + crestas/escalones en zonas altas); física y
+  render usan la misma rejilla.
 - MFD programables (WPN / TGT / MAP / SYS) dibujados en canvas 320×200, HUD, mapa táctico.
 - Sonido procedural con Web Audio (rotor, turbina, cañón, explosiones, alarmas, radio).
 - Menús y briefing en HTML/CSS con el arte original como fondo.

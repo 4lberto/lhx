@@ -46,7 +46,7 @@ export class View {
     this.scene.add(this.sun);
     this.sun.target.position.set(0, 0, 0);
     this.scene.add(this.sun.target);
-    this.sunDir = new THREE.Vector3(-0.55, 0.72, 0.42).normalize();
+    this.sunDir = new THREE.Vector3(-0.62, 0.58, 0.45).normalize();
     this.sun.position.copy(this.sunDir).multiplyScalar(1500);
     // soft blob shadow under the player aircraft (cheap and robust on every GPU)
     this.blobMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .28, depthWrite: false });
@@ -135,8 +135,8 @@ export class View {
     }
     if (this.terrainTex) this.terrainTex.dispose();
     const G = theatre.G;
-    // The height grid is 256x256 cells; 192x192 cells of triangles are plenty for rendering.
-    const SEG = this.soft ? 128 : 192;
+    // The enhanced height grid is 512x512 cells; render it with 320x320 cells (176 in software mode).
+    const SEG = this.soft ? 176 : 320;
     const geo = new THREE.PlaneGeometry(theatre.spanX, theatre.spanZ, SEG, SEG);
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position;
