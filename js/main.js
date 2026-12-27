@@ -99,8 +99,11 @@ function resize() {
   const tallFlight = app.tall && stage.classList.contains('flying');
   // in tall mode while flying the overlay is 320 logical px wide and as tall as the screen needs
   app.Hlog = tallFlight ? Math.max(430, Math.min(960, Math.round(320 * h / w))) : 200;
-  if (hudCanvas.width !== 320 || hudCanvas.height !== app.Hlog) { hudCanvas.width = 320; hudCanvas.height = app.Hlog; }
-  if (hud) hud.setLayout(app.Hlog, tallFlight);
+  // HUD backing store at device resolution (high-res text and instruments, no giant pixels)
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const cw = Math.max(320, Math.round(w * dpr)), ch = Math.max(app.Hlog, Math.round(h * dpr));
+  if (hudCanvas.width !== cw || hudCanvas.height !== ch) { hudCanvas.width = cw; hudCanvas.height = ch; }
+  if (hud) hud.setLayout(app.Hlog, tallFlight, cw, ch);
   if (view) view.resize(w, h);
 }
 

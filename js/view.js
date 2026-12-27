@@ -16,17 +16,23 @@ const _fwd = new THREE.Vector3(0, 0, -1);
 export class View {
   constructor(canvas) {
     this.canvas = canvas;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    // Detect software rasterizers (e.g. SwiftShader in VMs / remote browsers) and lower the cost.
+    // Detect software rasterizers (SwiftShader, llvmpipe...) with a throw-away context first so we
+    // can pick cheap options (no MSAA, lighter terrain mesh) while still rendering at device resolution.
     let soft = false;
     try {
-      const gl = this.renderer.getContext();
-      const ext = gl.getExtension('WEBGL_debug_renderer_info');
-      const name = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : String(gl.getParameter(gl.RENDERER));
-      soft = /swiftshader|llvmpipe|software|basic render/i.test(name);
+      const pc = document.createElement('canvas');
+      const pgl = pc.getContext('webgl') || pc.getContext('experimental-webgl');
+      if (pgl) {
+        const ext = pgl.getExtension('WEBGL_debug_renderer_info');
+        const name = ext ? String(pgl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : String(pgl.getParameter(pgl.RENDERER));
+        soft = /swiftshader|llvmpipe|software|basic render/i.test(name);
+        const lose = pgl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+      }
     } catch (e) { /* ignore */ }
-    this.software = soft;
-    this.renderer.setPixelRatio(soft ? 1 : Math.min(window.devicePixelRatio || 1, 1.75));
+    this.soft = soft; this.software = soft;
+    this.dprCap = 2;
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !soft, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.dprCap));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.enabled = false;
     this.scene = new THREE.Scene();
@@ -130,7 +136,7 @@ export class View {
     if (this.terrainTex) this.terrainTex.dispose();
     const G = theatre.G;
     // The height grid is 256x256 cells; 192x192 cells of triangles are plenty for rendering.
-    const SEG = 192;
+    const SEG = this.soft ? 128 : 192;
     const geo = new THREE.PlaneGeometry(theatre.spanX, theatre.spanZ, SEG, SEG);
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position;
@@ -169,6 +175,7 @@ export class View {
   }
 
   resize(w, h) {
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.dprCap || 2));
     this.renderer.setSize(w, h, false);
     const aspect = w / h;
     this.camera.aspect = aspect;

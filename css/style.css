@@ -12,7 +12,7 @@ html,body{margin:0;height:100%;background:#05050c;overflow:hidden;font-family:"C
 #stage{position:relative;width:min(100vw,calc(100vh*4/3));height:min(100vh,calc(100vw*3/4));background:#000;overflow:hidden;box-shadow:0 0 60px rgba(60,60,255,.25);font-size:calc(var(--u,4px)*5)}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block;background:#000}
 #stage:not(.flying) #gl,#stage:not(.flying) #hud{visibility:hidden}
-#hud{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;pointer-events:none;z-index:2}
+#hud{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 /* portrait / narrow viewports: while flying the stage takes the whole screen (tall HUD mode) */
 #stage.tall.flying{width:100vw;height:100vh;height:100dvh}
 #stage.tall .controls-grid{grid-template-columns:1fr}

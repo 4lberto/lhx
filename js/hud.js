@@ -17,18 +17,25 @@ export class Hud {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
-    this.ctx.imageSmoothingEnabled = false;
+    this.ctx.imageSmoothingEnabled = true;
+    this.ctx.imageSmoothingQuality = 'high';
     this.cockpitImgs = {};
     this.cockpitDefs = {};
     this.mapImgs = {};
     this._tmp = {};
     this.H = 200;      // logical HUD height: 200 in landscape, taller in portrait / tall mode
     this.tall = false; // tall mode replaces the cockpit art with a full-screen HUD + big bottom panel
+    this.kx = 1; this.ky = 1; // logical -> device pixel scale of the backing canvas
   }
 
   setCockpit(key, img, def) { this.cockpitImgs[key] = img; this.cockpitDefs[key] = def; }
   setMap(id, img) { this.mapImgs[id] = img; }
-  setLayout(H, tall) { this.H = H || 200; this.tall = !!tall; }
+  setLayout(H, tall, cw, ch) {
+    this.H = H || 200; this.tall = !!tall;
+    // the canvas backing store is rendered at device resolution: scale the logical 320xH space up
+    this.kx = cw ? cw / 320 : 1;
+    this.ky = ch ? ch / this.H : 1;
+  }
 
   text(str, x, y, color = G, align = 'left', font = FONT, shadow = true) {
     const ctx = this.ctx;
@@ -47,7 +54,7 @@ export class Hud {
   // ============================================================ main draw
   draw(game, view, ui) {
     const ctx = this.ctx, ac = game.ac, p = game.player;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.setTransform(this.kx, 0, 0, this.ky, 0, 0);
     ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, 320, this.H);
 
