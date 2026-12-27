@@ -599,6 +599,10 @@ export class View {
       cam.rotation.set(-p.pitch, -h, -p.roll);
       px = .5; py = .42;
     }
+    // view zoom (+ / -): narrow the field of view around the reticle (1x .. 6x)
+    if (layout && layout.zoom && layout.zoom > 1.001) {
+      fov = 2 * Math.atan(Math.tan(fov * Math.PI / 360) / layout.zoom) * 180 / Math.PI;
+    }
     cam.fov = fov;
     let aspect = 4 / 3, hLog = 200;
     if (layout) {

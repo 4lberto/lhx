@@ -29,7 +29,7 @@ Abre `http://<ip-de-la-máquina>:8090/` en el navegador (escritorio, teclado).
    - `5` colectivo máximo para despegar; `3` = 50% (hover); `1`–`4` presets; `6`/`7` ±10%.
    - Flechas o teclado numérico (`8/2/4/6`, `5` centra) = cyclic; `Q`/`E` = rudder; `G` tren.
    - `Espacio` dispara, `[` `]` cambia de arma, `Enter`/`Tab` siguiente objetivo, `'` objetivo bajo la mira.
-   - `C` chaff, `F` bengalas, `R` jammer radar, `I` jammer IR, `,` `.` zoom del radar.
+   - `+` `-` zoom de la vista (×1 a ×6, como el «Zoom In / Zoom Out» original), `C` chaff, `F` bengalas, `R` jammer radar, `I` jammer IR, `,` `.` zoom del radar.
    - `A`/`S`/`D` cambian los modos de los MFD (y `Shift+` al revés).
    - `F1` cabina, `F2` mástil, `F3` mapa táctico, `F5` vista exterior, `F9` satélite, `Retroceso` oculta la cabina.
    - `P`/`Esc` pausa, `Ctrl+Q` abortar, `Ctrl+R` reabastecer (renunciando a la puntuación), `T` ×2 tiempo, `M` silencio.

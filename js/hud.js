@@ -105,7 +105,13 @@ export class Hud {
   _drawReticle(game, ui) {
     const ctx = this.ctx, r = ui.reticle;
     const c = G;
-    const sc = this.tall ? 1.3 : 1;
+    const sc = (this.tall ? 1.3 : 1) * (1 + Math.min(0.8, ((ui.zoom || 1) - 1) * 0.22));
+    if ((ui.zoom || 1) > 1.001) {
+      ctx.strokeStyle = 'rgba(61,255,122,.45)'; ctx.lineWidth = 1;
+      ctx.setLineDash([2, 3]);
+      ctx.beginPath(); ctx.arc(r.x, r.y, (ui.zoom - 1) * 9 + 16, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
     ctx.save(); ctx.translate(r.x, r.y); ctx.scale(sc, sc); ctx.translate(-r.x, -r.y);
     ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 3;
     const segs = [[-9, 0, -3, 0], [3, 0, 9, 0], [0, -6, 0, -2], [0, 2, 0, 6]];
@@ -249,6 +255,7 @@ export class Hud {
     this.text('SPD ' + pad(kn, 3) + 'KT', 3, 2, G);
     this.text('ALT ' + pad(alt, 4) + 'FT', 317, 2, G, 'right');
     this.text('AGL ' + pad(agl, 4), 317, 9, DIM, 'right');
+    if ((ui.zoom || 1) > 1.001) this.text('ZOOM ×' + ui.zoom.toFixed(2).replace(/0$/, ''), 3, 9, AMBER);
     if (ui.mode !== 'cockpit' || ui.cockpitHidden) {
       // full HUD: weapon block bottom-left, secondary info bottom-right
       const w = p.weapons[p.sel], def = WEAPON_DEFS[w.id];
@@ -742,8 +749,9 @@ export class Hud {
     const w = p.weapons[p.sel], def = WEAPON_DEFS[w.id];
     let extra = '';
     p.weapons.forEach((ww, k) => { if (k !== p.sel) extra += WEAPON_DEFS[ww.id].short + ' ' + ww.ammo + ' '; });
-    const l2 = '>' + def.short + ' ' + pad(w.ammo, 4) + '  ' + extra + ' CH ' + pad(p.chaff, 2) + ' FL ' + pad(p.flares, 2) + '  HDG ' + pad(hdg, 3);
-    this.text(cut(l2, 56), 5, y0 + 15, w.ammo > 0 ? AMBER : RED, 'left', FONT7, false);
+    let l2 = '>' + def.short + ' ' + pad(w.ammo, 4) + '  ' + extra + ' CH ' + pad(p.chaff, 2) + ' FL ' + pad(p.flares, 2) + '  HDG ' + pad(hdg, 3);
+    if ((ui.zoom || 1) > 1.001) l2 += '  ZM×' + ui.zoom.toFixed(2).replace(/0$/, '');
+    this.text(cut(l2, 62), 5, y0 + 15, w.ammo > 0 ? AMBER : RED, 'left', FONT7, false);
     // MFDs: the same live pages as in the cockpit, drawn scaled up
     for (const r of this.mfdLayout(ac, ui)) {
       const s = r.w / 80;

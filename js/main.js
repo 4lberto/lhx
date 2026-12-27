@@ -17,7 +17,7 @@ const app = {
   paused: false, endAt: null, debriefShown: false, prevScreen: 'title',
   keys: {}, cockpits: {}, cockpitImgs: {}, theatres: {}, texImgs: {}, mapImgs: {},
   tall: false, Hlog: 200,
-  ui: { mode: 'cockpit', cockpitHidden: false, radarRange: 8000, radarIdx: 2, cockpitImg: null, cockpitDef: null, viewRect: { x: 0, y: 0, w: 320, h: 200 }, reticle: { x: 160, y: 100 }, targetLocked: false, tall: false, Hlog: 200, panelH: 124 },
+  ui: { mode: 'cockpit', cockpitHidden: false, radarRange: 8000, radarIdx: 2, zoom: 1, cockpitImg: null, cockpitDef: null, viewRect: { x: 0, y: 0, w: 320, h: 200 }, reticle: { x: 160, y: 100 }, targetLocked: false, tall: false, Hlog: 200, panelH: 124 },
 };
 const RADAR_RANGES = [3000, 6000, 12000, 24000, 48000];
 
@@ -190,7 +190,7 @@ function launchMission(missionId, aircraftId) {
   app.paused = false; game.paused = false;
   app.endAt = null; app.debriefShown = false;
   app.keys = {};
-  app.ui.mode = 'cockpit'; app.ui.cockpitHidden = false; app.ui.radarIdx = 1; app.ui.radarRange = RADAR_RANGES[1];
+  app.ui.mode = 'cockpit'; app.ui.cockpitHidden = false; app.ui.radarIdx = 1; app.ui.radarRange = RADAR_RANGES[1]; app.ui.zoom = 1;
   stage.classList.add('flying');
   resize();
   showScreen(null);
@@ -295,7 +295,7 @@ function onKeyDown(e) {
   // let a focused menu button handle Enter / Space itself (avoids double activation)
   if (!flyingNow && (code === 'Enter' || code === 'Space') && e.target && e.target.tagName === 'BUTTON') return;
   // Global stop for page scroll on game keys while flying / paused
-  if (app.game && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab', 'Backspace', 'F1', 'F2', 'F3', 'F5', 'F9', 'Quote', 'Slash', 'BracketLeft', 'BracketRight', 'Comma', 'Period', 'Minus', 'Equal'].includes(code)) {
+  if (app.game && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab', 'Backspace', 'F1', 'F2', 'F3', 'F5', 'F9', 'Quote', 'Slash', 'BracketLeft', 'BracketRight', 'Comma', 'Period', 'Minus', 'Equal', 'NumpadAdd', 'NumpadSubtract'].includes(code)) {
     if (app.screen === 'flight' || app.screen === 'pause') e.preventDefault();
   }
   app.keys[code] = true;
@@ -346,8 +346,20 @@ function onKeyDown(e) {
       case 'KeyF': g.releaseFlare(); break;
       case 'KeyR': if (e.ctrlKey) { g.cheatResupply(); } else if (!e.repeat) g.toggleRadarJam(); break;
       case 'KeyI': if (!e.repeat) g.toggleIrJam(); break;
-      case 'Comma': case 'Minus': case 'NumpadSubtract': app.ui.radarIdx = Math.max(0, app.ui.radarIdx - 1); app.ui.radarRange = RADAR_RANGES[app.ui.radarIdx]; break;
-      case 'Period': case 'Equal': case 'NumpadAdd': app.ui.radarIdx = Math.min(RADAR_RANGES.length - 1, app.ui.radarIdx + 1); app.ui.radarRange = RADAR_RANGES[app.ui.radarIdx]; break;
+      case 'Comma': app.ui.radarIdx = Math.max(0, app.ui.radarIdx - 1); app.ui.radarRange = RADAR_RANGES[app.ui.radarIdx]; break;
+      case 'Period': app.ui.radarIdx = Math.min(RADAR_RANGES.length - 1, app.ui.radarIdx + 1); app.ui.radarRange = RADAR_RANGES[app.ui.radarIdx]; break;
+      case 'Equal': case 'NumpadAdd': {
+        // view zoom in (original LHX: "+ Zoom In")
+        app.ui.zoom = Math.min(6, Math.round(app.ui.zoom * 1.25 * 100) / 100);
+        g.msg('ZOOM ×' + app.ui.zoom.toFixed(2).replace(/0$/, ''), 'info', 1.6);
+        break;
+      }
+      case 'Minus': case 'NumpadSubtract': {
+        // view zoom out (original LHX: "- Zoom Out")
+        app.ui.zoom = Math.max(1, Math.round(app.ui.zoom / 1.25 * 100) / 100);
+        g.msg('ZOOM ×' + app.ui.zoom.toFixed(2).replace(/0$/, ''), 'info', 1.6);
+        break;
+      }
       case 'KeyA': if (e.ctrlKey) { g.cycleMfd(0, 0); } else g.cycleMfd(0, e.shiftKey ? -1 : 1); break;
       case 'KeyS': g.cycleMfd(1, e.shiftKey ? -1 : 1); break;
       case 'KeyD': g.cycleMfd(2, e.shiftKey ? -1 : 1); break;
@@ -457,6 +469,7 @@ function loop(now) {
     py: app.ui.reticle.y / (app.ui.Hlog || 200),
     hLog: app.ui.Hlog || 200,
     inset: app.ui.targetInset,
+    zoom: app.ui.zoom || 1,
   });
   if (app.ui.mode !== 'map') view.render();
   hud.draw(g, view, app.ui);
