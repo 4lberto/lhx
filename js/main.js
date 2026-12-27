@@ -382,6 +382,16 @@ function updateUiForFrame(g) {
   ui.Hlog = app.Hlog;
   ui.panelH = 124;
   ui.targetLocked = !!(g.targetId != null && g.threats && (g.threats.locking.length > 0));
+  // zoomed target camera inset ("TADS"): shown when a target is selected and the 3D window is visible
+  const tsel = g.targetId != null ? g.getUnit(g.targetId) : null;
+  ui.targetInset = null;
+  if (tsel && tsel.alive && ui.mode !== 'map' && ui.mode !== 'satellite') {
+    if (ui.tall) ui.targetInset = { x: 232, y: 66, w: 80, h: 54 };
+    else if (ui.mode === 'cockpit' && !ui.cockpitHidden) {
+      const ix = Math.max(5, Math.min(318, sx[0] + 6)), iy = Math.max(20, Math.min(199, sx[1] + 22));
+      if (ix + 72 <= Math.min(318, sx[2]) && iy + 46 <= Math.min(198, sx[3])) ui.targetInset = { x: ix, y: iy, w: 72, h: 46 };
+    } else ui.targetInset = { x: 238, y: 28, w: 74, h: 50 };
+  }
   if (ui.tall) {
     // tall/portrait layout: world fills the screen above a bottom instrument panel
     const wTop = app.Hlog - ui.panelH;
@@ -445,6 +455,7 @@ function loop(now) {
     px: app.ui.reticle.x / 320,
     py: app.ui.reticle.y / (app.ui.Hlog || 200),
     hLog: app.ui.Hlog || 200,
+    inset: app.ui.targetInset,
   });
   if (app.ui.mode !== 'map') view.render();
   hud.draw(g, view, app.ui);

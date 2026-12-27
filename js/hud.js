@@ -69,6 +69,7 @@ export class Hud {
       if (ui.mode !== 'satellite') this._drawReticle(game, ui);
       this._drawObjectiveMarkers(game, view, ui);
       this._drawTargetBox(game, view, ui);
+      if (ui.targetInset) this._drawInsetFrame(game, ui.targetInset);
       this._drawHeadingTape(game, ui);
       this._drawWarnings(game, ui);
       this._drawMessages(game, this.H - (ui.panelH || 124) - 2);
@@ -91,6 +92,7 @@ export class Hud {
     if (ui.mode !== 'satellite') this._drawReticle(game, ui);
     this._drawObjectiveMarkers(game, view, ui);
     this._drawTargetBox(game, view, ui);
+    if (ui.targetInset) this._drawInsetFrame(game, ui.targetInset);
     this._drawHeadingTape(game, ui);
     this._drawReadouts(game, ui, showCockpit);
     this._drawWarnings(game, ui);
@@ -208,6 +210,37 @@ export class Hud {
   }
 
   _drawObjectiveMarkers() { /* handled inside _drawTargetBox */ }
+
+  // ============================================================ zoomed target camera (TADS) inset frame
+  _drawInsetFrame(game, r) {
+    const ctx = this.ctx, p = game.player;
+    const t = game.targetId != null ? game.getUnit(game.targetId) : null;
+    if (!t || !t.alive) return;
+    const { x, y, w, h } = r;
+    const c = game.unitCentre(t);
+    const dist = Math.hypot(c.x - p.x, c.y - (p.y + 3), c.z - p.z);
+    // bezel
+    ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.lineWidth = 3; ctx.strokeRect(x - 1, y - 1, w + 2, h + 2);
+    ctx.strokeStyle = G; ctx.lineWidth = 1; ctx.strokeRect(x + .5, y + .5, w - 1, h - 1);
+    // amber corner ticks
+    ctx.strokeStyle = AMBER; ctx.lineWidth = 1;
+    const tk = 5;
+    ctx.beginPath();
+    ctx.moveTo(x + .5, y + tk + .5); ctx.lineTo(x + .5, y + .5); ctx.lineTo(x + tk + .5, y + .5);
+    ctx.moveTo(x + w - tk - .5, y + .5); ctx.lineTo(x + w - .5, y + .5); ctx.lineTo(x + w - .5, y + tk + .5);
+    ctx.moveTo(x + .5, y + h - tk - .5); ctx.lineTo(x + .5, y + h - .5); ctx.lineTo(x + tk + .5, y + h - .5);
+    ctx.moveTo(x + w - tk - .5, y + h - .5); ctx.lineTo(x + w - .5, y + h - .5); ctx.lineTo(x + w - .5, y + h - tk - .5);
+    ctx.stroke();
+    // centre crosshair
+    const cx = x + w / 2, cy = y + h / 2;
+    ctx.strokeStyle = 'rgba(61,255,122,.85)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(cx - 5, cy + .5); ctx.lineTo(cx - 2, cy + .5); ctx.moveTo(cx + 2, cy + .5); ctx.lineTo(cx + 5, cy + .5); ctx.moveTo(cx + .5, cy - 5); ctx.lineTo(cx + .5, cy - 2); ctx.moveTo(cx + .5, cy + 2); ctx.lineTo(cx + .5, cy + 5); ctx.stroke();
+    // labels
+    this.text('TGT CAM', x, y - 8, G, 'left', this.tall ? FONTB : FONT);
+    const dy = fmtDist(dist);
+    ctx.fillStyle = 'rgba(0,10,4,.6)'; ctx.fillRect(x + w - 33, y + h - 9, 31, 8);
+    this.text(dy, x + w - 3, y + h - 8, AMBER, 'right', FONT, false);
+  }
 
   // ============================================================ heading tape
   _drawHeadingTape(game, ui) {

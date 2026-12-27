@@ -39,6 +39,11 @@ export class View {
     this.camera = new THREE.PerspectiveCamera(66, 4 / 3, 2, 60000);
     this.camera.rotation.order = 'YXZ';
     this.scene.add(this.camera);
+    // zoomed "sensor" camera that frames the selected target (picture-in-picture inset)
+    this.targetCam = new THREE.PerspectiveCamera(8, 1.5, 2, 60000);
+    this.targetActive = false;
+    this.targetScissor = null;
+    this.cssW = 1; this.cssH = 1;
 
     this.hemi = new THREE.HemisphereLight(0xd6e4ff, 0x6b5a40, 1.05);
     this.scene.add(this.hemi);
@@ -221,6 +226,7 @@ export class View {
   }
 
   resize(w, h) {
+    this.cssW = w; this.cssH = h;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.dprCap || 2));
     this.renderer.setSize(w, h, false);
     const aspect = w / h;
@@ -604,6 +610,38 @@ export class View {
     cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
     this.sky.position.copy(cam.position);
     this.sky.updateMatrixWorld(true);
+
+    // ---- zoomed target camera (inset) ----
+    this.targetActive = false; this.targetScissor = null;
+    if (layout && layout.inset && game.targetId != null) {
+      const t = this.getGameUnit(game, game.targetId);
+      if (t && t.alive) {
+        const c = game.unitCentre(t);
+        const tc = this.targetCam;
+        const dist = Math.hypot(c.x - p.x, c.y - (p.y + 3), c.z - p.z);
+        // frame the selected unit so it fills a good part of the little window, 1 to 14 degrees of zoom
+        const size = Math.max(t.radius * 0.95, (t.height || 12) * 1.4);
+        const fit = 2 * Math.atan((size * 1.5) / Math.max(60, dist)) * 180 / Math.PI;
+        tc.fov = Math.max(1.0, Math.min(14, fit));
+        const ins = layout.inset, hl = layout.hLog || 200, W = this.cssW, H = this.cssH;
+        const sw = ins.w / 320 * W, sh = ins.h / hl * H;
+        tc.aspect = sw / Math.max(1, sh);
+        tc.near = 2; tc.far = 60000;
+        tc.up.set(0, 1, 0);
+        tc.position.set(p.x, p.y + 4, -p.z);
+        tc.lookAt(c.x, c.y, -c.z);
+        tc.updateProjectionMatrix();
+        tc.updateMatrixWorld(true);
+        tc.matrixWorldInverse.copy(tc.matrixWorld).invert();
+        this.targetActive = true;
+        this.targetScissor = { x: ins.x / 320 * W, y: H - (ins.y + ins.h) / hl * H, w: sw, h: sh };
+      }
+    }
+  }
+
+  getGameUnit(game, id) {
+    for (const u of game.units) if (u.id === id) return u;
+    return null;
   }
 
   // project world (game coords) to HUD logical coordinates (320 x projH); returns {x,y,front}
@@ -616,6 +654,17 @@ export class View {
   }
 
   render() {
-    this.renderer.render(this.scene, this.camera);
+    const r = this.renderer;
+    r.render(this.scene, this.camera);
+    if (this.targetActive && this.targetScissor) {
+      // draw the zoomed target camera into the inset rectangle (scissor keeps the main view intact)
+      const sc = this.targetScissor;
+      r.setScissorTest(true);
+      r.setViewport(sc.x, sc.y, sc.w, sc.h);
+      r.setScissor(sc.x, sc.y, sc.w, sc.h);
+      r.render(this.scene, this.targetCam);
+      r.setScissorTest(false);
+      r.setViewport(0, 0, this.cssW, this.cssH);
+    }
   }
 }
